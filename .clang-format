@@ -1,0 +1,11 @@
+BasedOnStyle: Google
+IndentWidth: 4
+
+# NOTE: clang-format cannot rename identifiers (it has no enum-naming
+# option; verified with `clang-format --dump-config` on v23). The rule
+# that enum values must be CamelCase -- e.g. `Expression`, never
+# `kExpression` -- is enforced by readability-identifier-naming in
+# .clang-tidy:
+#     readability-identifier-naming.EnumConstantCase = CamelCase
+# clang-tidy flags any k-prefixed enumerator, and CMake runs it on every
+# build via CMAKE_CXX_CLANG_TIDY.

@@ -1,0 +1,32 @@
+# Bug-prone patterns, CERT rules, and the static analyzer catch real defects
+# in hand-written code (this is a compiler and VM over raw memory); the
+# identifier-naming rules keep the project's style uniform.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  readability-identifier-naming
+
+CheckOptions:
+  # Classes, structs -> CamelCase
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+
+  # Enum values -> CamelCase (e.g. Expression, not kExpression)
+  - key: readability-identifier-naming.EnumConstantCase
+    value: CamelCase
+
+  # Free functions and class methods -> CamelCase
+  - key: readability-identifier-naming.FunctionCase
+    value: CamelCase
+  - key: readability-identifier-naming.MethodCase
+    value: CamelCase
+
+  # Local Variables and Parameters -> snake_case
+  - key: readability-identifier-naming.LocalVariableCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterCase
+    value: lower_case

@@ -1,0 +1,4 @@
+# chessboard package config: makes find_package(chessboard) work after
+# `cmake --install`. The targets file sits next to this one by construction.
+include(CMakeFindDependencyMacro)
+include("${CMAKE_CURRENT_LIST_DIR}/chessboardTargets.cmake")

@@ -1,0 +1,22 @@
+# Build artifacts
+build/
+build-*/
+compile_commands.json
+cmake-build-*/
+CMakeUserPresets.json
+CMakeFiles/
+CMakeCache.txt
+
+# Editor / OS noise
+.cache/
+.vscode/
+.DS_Store
+
+# Tool-generated backups
+backups/
+
+# Test scratch
+*.bin
+
+# Scratch space used while refactoring
+tmp_dbg/
