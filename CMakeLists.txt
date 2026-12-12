@@ -82,6 +82,7 @@ set(CHESSBOARD_TEST_SOURCES
     tests/see.cpp
     tests/api_surface.cpp
     tests/check_filter.cpp
+    tests/repetition.cpp
 )
 set(CHESSBOARD_TEST_HEADERS
     tests/harness.h
@@ -106,6 +107,7 @@ add_test(NAME san      COMMAND chessboard_tests san_)
 add_test(NAME see      COMMAND chessboard_tests see_)
 add_test(NAME apifeature COMMAND chessboard_tests api_surface)
 add_test(NAME checkfilter COMMAND chessboard_tests check_)
+add_test(NAME repetition COMMAND chessboard_tests repetition_)
 endif()
 
 # --- Install / package config -------------------------------------------------

@@ -97,4 +97,40 @@ inline constexpr std::string_view SquareNameView(Square sq) {
 
 std::string SquareName(Square sq);
 
+// --- 8x8 mailbox interop ------------------------------------------------------
+// Thin, allocation-free bridges for callers that think in [rank][file] arrays
+// (the classic 0x88 / mailbox layout). The library's internal layout is a flat
+// 64-entry array indexed rank * 8 + file, so these are pure index arithmetic.
+constexpr int kMailboxSide = 8;
+
+// Flat square index of a [rank][file] mailbox cell. No bounds check by
+// design: interop helpers stay constexpr and branch-free, exactly like
+// MakeSquare. Clamp or validate at the call boundary if input is untrusted.
+constexpr int MailboxIndex(int rank, int file) { return rank * kMailboxSide + file; }
+
+// Reverse mapping. Rank is the high nibble, file the low.
+constexpr int MailboxRank(int sq) { return sq >> 3; }
+constexpr int MailboxFile(int sq) { return sq & 7; }
+
+// Piece array conversion. `mailbox` is indexed [rank][file]; the flat array
+// comes out in this library's order (A1 first). Pieces keep their packed
+// representation, so an empty mailbox cell reads as NoPiece (0).
+inline void SquaresFromMailbox(const Piece (&mailbox)[kMailboxSide][kMailboxSide],
+                        std::array<Piece, 64>& out) {
+    for (int rank = 0; rank < kMailboxSide; ++rank) {
+        for (int file = 0; file < kMailboxSide; ++file) {
+            out[MailboxIndex(rank, file)] = mailbox[rank][file];
+        }
+    }
+}
+
+inline void SquaresToMailbox(const std::array<Piece, 64>& flat,
+                      Piece (&mailbox)[kMailboxSide][kMailboxSide]) {
+    for (int rank = 0; rank < kMailboxSide; ++rank) {
+        for (int file = 0; file < kMailboxSide; ++file) {
+            mailbox[rank][file] = flat[MailboxIndex(rank, file)];
+        }
+    }
+}
+
 } // namespace chessboard

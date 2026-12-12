@@ -31,7 +31,8 @@ include/chessboard/
 src/core/    board.cpp (make/unmake, legality, SEE), fen.cpp (FEN I/O),
              san.cpp (SAN I/O), bitboard.cpp, internal.hpp (shared private API)
 tests/       CTest suite: perft, Zobrist/FEN round-trips, make/unmake, SAN,
-             SEE, check-filter differential tests, public-API link test
+             SEE, check-filter differential tests, repetition rings,
+             public-API link test
 tools/       gen_bitboard_tables.cpp (table regeneration), bench.cpp (throughput)
 examples/    rogue_move.cpp -- random legal play with SAN output
 cmake/       chessboardConfig.cmake.in -- find_package support after install
@@ -91,3 +92,17 @@ targets `clang-format`, `tidy-fix`, and `lint`.
   -- checked positions skip nearly all scratch make/unmake work.
 - `Position::TaperedScore()` gives material + PSTs tapered by phase in O(1);
   engines can extend or replace it with HCE/NNUE/linear evaluations.
+
+## Value semantics & thread safety
+
+`Position`, `Frame`, and `RepetitionRing` are all trivially copyable flat
+structs: copying one is a memcpy of plain data, and every cache (Zobrist key,
+material, phase, tapered eval) travels with the copy. There is no hidden
+mutable state -- no reference counts, no lazily filled caches, no global
+scratch -- so the contract is simple: **a `Position` may be read from any
+number of threads concurrently, and each thread may freely mutate its own
+copy** (generating moves, making and unmaking, parsing FEN). Sharing one
+`Position` across threads while any of them mutates it is a data race, exactly
+as with any other mutable struct; give each thread its own copy or serialize
+access. The library itself never writes to shared state at runtime, so static
+initialization of the lookup tables is thread-safe by construction.

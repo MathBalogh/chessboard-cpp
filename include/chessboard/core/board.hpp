@@ -6,8 +6,8 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <span>
+#include <string>
 #include <string_view>
 #include <type_traits>
 
@@ -77,6 +77,40 @@ public:
     std::uint64_t Key() const { return key_; }
     // Recomputes the key from scratch; used to verify incrementality.
     std::uint64_t ComputeKey() const;
+
+    // --- Repetition -------------------------------------------------------------
+    // Positions repeat only when the same side is to move, so a draw claim is
+    // made by comparing Zobrist keys, not boards. This library deliberately
+    // keeps NO key history inside Position: copies stay cheap and the struct
+    // stays trivially copyable. Instead the caller owns a small ring of keys
+    // across make/unmake -- see RepetitionRing below -- which also makes the
+    // semantics explicit for search code that only wants repetitions on the
+    // current game path.
+    //
+    // Caller-owned fixed ring of past Zobrist keys, sized for the deepest
+    // search the caller runs. POD and trivially copyable like Frame; pushing a
+    // key evicts the oldest entry once full. Not part of Position, so copying
+    // a Position never drags history along.
+    struct RepetitionRing {
+        static constexpr int kMaxSlots = 2048;  // Covers search plus the 50-move horizon.
+        std::uint64_t slots[kMaxSlots]{};
+        int count = 0;                          // Slots filled so far (capped).
+        int head = 0;                           // Next write position.
+
+        void Push(std::uint64_t key) {
+            slots[head] = key;
+            head = (head + 1) % kMaxSlots;
+            if (count < kMaxSlots) ++count;
+        }
+    };
+
+    // True when `key` has been seen at least `times` times in `ring`. Keys are
+    // compared exactly (64-bit Zobrist), which is the standard practical
+    // approximation of true position equality.
+    static bool IsRepetition(std::uint64_t key, const RepetitionRing& ring,
+                             int times = 2);
+    // The number of occurrences of `key` in `ring` (0..ring capacity).
+    static int CountKey(std::uint64_t key, const RepetitionRing& ring);
 
     // One make/unmake undo record. Kept POD so stacks of frames are cheap.
     // Declared before the movement API because MakeMove/UnmakeMove take one.

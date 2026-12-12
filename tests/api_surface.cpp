@@ -3,6 +3,7 @@
 // signature drift in the published headers -- the contract other engines build
 // against. It compiles with -Werror, so a missing or changed symbol fails here
 // before any consumer sees it.
+#include <array>
 #include <string>
 #include <string_view>
 
@@ -70,6 +71,28 @@ void ApiSurface(Position& pos) {
     (void)n;
     n = pos.GenerateCaptures(std::span{moves});
     (void)n;
+    // Mailbox interop: [rank][file] arrays convert both ways losslessly.
+    chessboard::Piece mailbox[8][8]{};
+    mailbox[0][0] = MakePiece(White, Rook);   // A1.
+    mailbox[7][7] = MakePiece(Black, King);   // H8.
+    std::array<Piece, 64> flat{};
+    SquaresFromMailbox(mailbox, flat);
+    if (flat[0] != MakePiece(White, Rook) || flat[63] != MakePiece(Black, King)) {
+        throw tests::TestFailure("mailbox -> flat conversion wrong");
+    }
+    chessboard::Piece mailbox2[8][8]{};
+    SquaresToMailbox(flat, mailbox2);
+    for (int r = 0; r < 8; ++r) {
+        for (int f = 0; f < 8; ++f) {
+            if (mailbox[r][f] != mailbox2[r][f]) {
+                throw tests::TestFailure("flat -> mailbox round trip lost data");
+            }
+        }
+    }
+    if (MailboxIndex(MailboxRank(37), MailboxFile(37)) != 37) {
+        throw tests::TestFailure("mailbox index/reverse mapping inconsistent");
+    }
+
     // A span smaller than the move count must truncate, not overflow.
     Move tiny[4];
     const int truncated = pos.GenerateLegalMoves(std::span{tiny});

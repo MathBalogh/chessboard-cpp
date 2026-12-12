@@ -64,6 +64,21 @@ std::uint64_t Position::ComputeKey() const {
     return key;
 }
 
+bool Position::IsRepetition(std::uint64_t key, const RepetitionRing& ring, int times) {
+    return CountKey(key, ring) >= times;
+}
+
+int Position::CountKey(std::uint64_t key, const RepetitionRing& ring) {
+    // Only the filled window matters: before the ring wraps, slots beyond
+    // `head` (or everything, while count < kMaxSlots) are still zero-filled.
+    const int scanned = ring.count < RepetitionRing::kMaxSlots ? ring.head : ring.count;
+    int hits = 0;
+    for (int i = 0; i < scanned; ++i) {
+        if (ring.slots[i] == key) ++hits;
+    }
+    return hits;
+}
+
 void Position::UpdateCastlingHash(std::uint32_t old_rights, std::uint32_t new_rights) {
     if (old_rights == new_rights) return;
     key_ ^= kZobrist.castling[old_rights & 0xF];

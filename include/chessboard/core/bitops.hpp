@@ -11,29 +11,43 @@
 
 #include <cstdint>
 
+// --- Fast-path selection ------------------------------------------------------
+// GCC/Clang: __BMI2__ is predefined only when -mbmi2 (or -march=native on a
+// BMI2 part) is actually in effect, so the intrinsics compile in exactly when
+// the target guarantees them at runtime.
+//
+// MSVC: has no equivalent predefined macro -- this was the silent gap where
+// MSVC builds fell through to the loops even on BMI2 hardware. The fast path
+// is selected by a one-time CPUID probe instead: PDEP/PEXT are feature bit 8
+// of leaf 7 subleaf 0. The probe runs during static initialization (before
+// any Pdep/Pext call) and pre-BMI2 chips get the portable loops, which are
+// slower but always correct.
 #if defined(__x86_64__) && defined(__BMI2__)
 #include <immintrin.h>
-#define CHESSBOARD_HAVE_BMI2 1
+#define CHESSBOARD_BMI2_COMPILETIME 1
+#elif defined(_M_X64)
+#include <intrin.h>
+namespace chessboard::bitops {
+inline bool Bmi2Supported() {
+    int cpu_info[4]{};
+    __cpuid(cpu_info, 0);
+    if (cpu_info[0] < 7) return false;  // No leaf 7: no BMI2, ever.
+    __cpuidex(cpu_info, 7, 0);
+    return (cpu_info[1] & (1 << 8)) != 0;
+}
+}  // namespace chessboard::bitops
+namespace {
+// Static-initialization-time probe; every Pdep/Pext call happens after it.
+const bool kChessboardBmi2Runtime = chessboard::bitops::Bmi2Supported();
+}  // namespace
+#define CHESSBOARD_BMI2_RUNTIME_PROBE 1
 #endif
 
 namespace chessboard::bitops {
 
-#ifdef CHESSBOARD_HAVE_BMI2
+namespace detail {
 
-[[nodiscard]] inline std::uint64_t Pdep(std::uint64_t x, std::uint64_t mask) {
-    return _pdep_u64(x, mask);
-}
-
-[[nodiscard]] inline std::uint64_t Pext(std::uint64_t x, std::uint64_t mask) {
-    return _pext_u64(x, mask);
-}
-
-#else
-
-// Scatter/gather one set bit of `mask` at a time. `bit = mask & -mask` yields
-// the lowest set bit; clearing it and testing x's LSB consumes one x bit per
-// mask bit, which is exactly PDEP/PEXT order.
-[[nodiscard]] inline std::uint64_t Pdep(std::uint64_t x, std::uint64_t mask) {
+[[nodiscard]] inline std::uint64_t PortablePdep(std::uint64_t x, std::uint64_t mask) {
     std::uint64_t result = 0;
     while (mask != 0) {
         const std::uint64_t bit = mask & (~mask + 1);
@@ -44,16 +58,57 @@ namespace chessboard::bitops {
     return result;
 }
 
-[[nodiscard]] inline std::uint64_t Pext(std::uint64_t x, std::uint64_t mask) {
+[[nodiscard]] inline std::uint64_t PortablePext(std::uint64_t x, std::uint64_t mask) {
     std::uint64_t result = 0;
     unsigned shift = 0;
     while (mask != 0) {
         const std::uint64_t bit = mask & (~mask + 1);
-        result |= ((x >> __builtin_ctzll(bit)) & 1) << shift;
+#if defined(_MSC_VER)
+        unsigned index = 0;
+        _BitScanForward64(&index, bit);
+#else
+        unsigned index = static_cast<unsigned>(__builtin_ctzll(bit));
+#endif
+        result |= ((x >> index) & 1) << shift;
         ++shift;
         mask ^= bit;
     }
     return result;
+}
+
+}  // namespace detail
+
+#if defined(CHESSBOARD_BMI2_COMPILETIME) || defined(CHESSBOARD_BMI2_RUNTIME_PROBE)
+
+[[nodiscard]] inline std::uint64_t Pdep(std::uint64_t x, std::uint64_t mask) {
+#if defined(CHESSBOARD_BMI2_COMPILETIME)
+    return _pdep_u64(x, mask);
+#else
+    if (!kChessboardBmi2Runtime) return detail::PortablePdep(x, mask);
+    return _pdep_u64(x, mask);
+#endif
+}
+
+[[nodiscard]] inline std::uint64_t Pext(std::uint64_t x, std::uint64_t mask) {
+#if defined(CHESSBOARD_BMI2_COMPILETIME)
+    return _pext_u64(x, mask);
+#else
+    if (!kChessboardBmi2Runtime) return detail::PortablePext(x, mask);
+    return _pext_u64(x, mask);
+#endif
+}
+
+#endif
+
+#if !defined(CHESSBOARD_BMI2_COMPILETIME) && !defined(CHESSBOARD_BMI2_RUNTIME_PROBE)
+
+// No BMI2 at all: the portable versions are the implementation.
+[[nodiscard]] inline std::uint64_t Pdep(std::uint64_t x, std::uint64_t mask) {
+    return detail::PortablePdep(x, mask);
+}
+
+[[nodiscard]] inline std::uint64_t Pext(std::uint64_t x, std::uint64_t mask) {
+    return detail::PortablePext(x, mask);
 }
 
 #endif
