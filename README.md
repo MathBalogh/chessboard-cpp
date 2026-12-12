@@ -30,11 +30,12 @@ include/chessboard/
              pst.hpp         piece-square tables + material/phase constants
 src/core/    board.cpp (make/unmake, legality, SEE), fen.cpp (FEN I/O),
              san.cpp (SAN I/O), bitboard.cpp, internal.hpp (shared private API)
+examples/    rogue_move (random legal play in SAN) and tree_search (minimal
+             negamax engine demonstrating the full integration contract)
 tests/       CTest suite: perft, Zobrist/FEN round-trips, make/unmake, SAN,
              SEE, check-filter differential tests, repetition rings,
              public-API link test
 tools/       gen_bitboard_tables.cpp (table regeneration), bench.cpp (throughput)
-examples/    rogue_move.cpp -- random legal play with SAN output
 cmake/       chessboardConfig.cmake.in -- find_package support after install
 ```
 

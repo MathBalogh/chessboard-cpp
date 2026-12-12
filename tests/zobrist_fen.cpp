@@ -107,12 +107,35 @@ CHESSBOARD_TEST(fen_rejects_bad_input) {
         "8/8/8/8/8/8/4K3/8 w - - 0 1",                                      // no black king
         "4k3/8/8/8/8/8/8/3KK3 w - - 0 1",                                    // two white kings
         "4k3/8/8/8/8/8/8/8/4K3 w - - 0 1",                                  // nine ranks
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 junk",     // trailing junk
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 5",        // extra field
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w  - 0 1",              // empty castling field
     };
     Position pos;
     for (const char* fen : bad) {
         if (Position::FromFen(fen, pos)) {
             throw tests::TestFailure(std::string("accepted bad FEN: ") + fen);
         }
+    }
+}
+
+CHESSBOARD_TEST(fen_accepts_trailing_spaces_only) {
+    // The hardening above rejects trailing junk; a single trailing space (or
+    // several) is still tolerated, and ordinary FENs keep parsing.
+    Position pos;
+    if (!Position::FromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 ", pos)) {
+        throw tests::TestFailure("trailing space rejected");
+    }
+    if (!Position::FromFen("4k3/8/8/8/8/8/8/4K3 w - - 0 1   ", pos)) {
+        throw tests::TestFailure("multiple trailing spaces rejected");
+    }
+    // Surreal-but-structural positions stay parseable: the parser validates
+    // structure, not reachability (pawns on back ranks included).
+    if (!Position::FromFen("4k3/8/8/8/8/8/8/Q3K3 w - - 0 1", pos)) {
+        throw tests::TestFailure("queen on back rank rejected");
+    }
+    if (!Position::FromFen("P7/8/8/8/8/8/8/4K1k w - - 0 1", pos)) {
+        throw tests::TestFailure("pawn on last rank rejected");
     }
 }
 

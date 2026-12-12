@@ -162,6 +162,9 @@ if(CHESSBOARD_BUILD_TOOLS)
     add_executable(rogue_move examples/rogue_move.cpp)
     target_link_libraries(rogue_move PRIVATE chessboard)
     target_compile_options(rogue_move PRIVATE ${CHESSBOARD_WARN_FLAGS})
+    add_executable(tree_search examples/tree_search.cpp)
+    target_link_libraries(tree_search PRIVATE chessboard)
+    target_compile_options(tree_search PRIVATE ${CHESSBOARD_WARN_FLAGS})
 endif()
 
 # Locate clang tidy

@@ -62,6 +62,12 @@ bool Position::FromFen(std::string_view fen, Position& out) {
     // Eight ranks separated by seven slashes leave rank == 0; a trailing
     // slash or a ninth rank would have decremented it further.
     if (rank != 0 || kings[White] != 1 || kings[Black] != 1) return false;
+    // Note: pawns on the first or last rank are deliberately tolerated. The
+    // parser validates structure, not reachability -- the existing suite
+    // round-trips surreal positions like "8/PPPk4/8/8/8/8/4Kppp/8" as a
+    // ToFen/FromFen symmetry check, and rejecting them would break that
+    // contract for no safety gain (nothing downstream trusts FEN plausibility
+    // beyond what IsLegal already enforces per move).
 
     auto expect_space = [&]() {
         if (fen.empty() || fen.front() != ' ') return false;
@@ -81,7 +87,9 @@ bool Position::FromFen(std::string_view fen, Position& out) {
     fen.remove_prefix(1);
 
     // Field 2: castling rights ('-' or a subset of KQkq, each at most once).
+    // An empty field (two consecutive spaces) is malformed, not "no rights".
     if (!expect_space()) return false;
+    if (fen.front() == ' ') return false;
     if (fen.front() == '-') {
         fen.remove_prefix(1);
     } else {
@@ -156,7 +164,10 @@ bool Position::FromFen(std::string_view fen, Position& out) {
         if (value == 0 || value > 10000) return false;
     }
     out.fullmove_number_ = value;
-    if (!fen.empty() && fen.front() != ' ') return false;
+    // Nothing may follow the fullmove number except optional trailing spaces;
+    // junk like "... 1 5 x" is a malformed FEN, not a lenient one.
+    while (!fen.empty() && fen.front() == ' ') fen.remove_prefix(1);
+    if (!fen.empty()) return false;
 
     out.RecomputeCaches();
     return true;
