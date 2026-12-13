@@ -1,9 +1,11 @@
 # chessboard-cpp
 
-A professional, dependency-free **C++20 static library** providing the
-fundamentals every chess engine needs: fast bitboard move generation, a
-make/unmake position with incremental Zobrist hashing and FEN/SAN
-(de)serialization, and an incremental tapered evaluation cache. Engine code
+A dependency-free **C++20 static library** providing the fundamentals every
+chess engine needs: bitboard move generation, a make/unmake position with
+incremental Zobrist hashing and FEN/SAN (de)serialization, and an incremental
+tapered evaluation cache. The pieces are deliberately boring and verifiable --
+tested against perft counts, differential oracles, and sanitizers -- because a
+foundation you have to trust is worth less than one you can check. Engine code
 (alpha-beta tree search, transposition table, quiescence, evaluators) is
 intentionally absent -- bring your own, or start from one built on this.
 
