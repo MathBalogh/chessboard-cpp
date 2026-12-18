@@ -63,9 +63,15 @@ constexpr Square MakeSquare(int file, int rank) { return static_cast<Square>(ran
 
 // Cast to unsigned before the bitwise op: Square is uint8_t-backed but
 // integer promotion makes it int, and the checker wants unsigned operands.
-constexpr int FileOf(Square sq) { return static_cast<unsigned>(sq) & 7u; }
+// The results are 0..7 / 0..7 by construction, so narrowing back to int is
+// range-safe (the explicit cast documents that for the checker).
+constexpr int FileOf(Square sq) {
+    return static_cast<int>(static_cast<unsigned>(sq) & 7u);
+}
 
-constexpr int RankOf(Square sq) { return static_cast<unsigned>(sq) >> 3u; }
+constexpr int RankOf(Square sq) {
+    return static_cast<int>(static_cast<unsigned>(sq) >> 3u);
+}
 
 constexpr std::uint64_t SquareBit(Square sq) {
     return 1ULL << static_cast<unsigned>(sq);
@@ -121,9 +127,14 @@ constexpr int kMailboxSide = 8;
 // MakeSquare. Clamp or validate at the call boundary if input is untrusted.
 constexpr int MailboxIndex(int rank, int file) { return rank * kMailboxSide + file; }
 
-// Reverse mapping. Rank is the high nibble, file the low.
-constexpr int MailboxRank(int sq) { return static_cast<unsigned>(sq) >> 3u; }
-constexpr int MailboxFile(int sq) { return static_cast<unsigned>(sq) & 7u; }
+// Reverse mapping. Rank is the high nibble, file the low; both results are
+// 0..7 by construction, so the int narrowing is range-safe.
+constexpr int MailboxRank(int sq) {
+    return static_cast<int>(static_cast<unsigned>(sq) >> 3u);
+}
+constexpr int MailboxFile(int sq) {
+    return static_cast<int>(static_cast<unsigned>(sq) & 7u);
+}
 
 // Piece array conversion. `mailbox` is indexed [rank][file]; the flat array
 // comes out in this library's order (A1 first). Pieces keep their packed

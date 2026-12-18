@@ -56,8 +56,8 @@ namespace detail {
     while (mask != 0) {
         const std::uint64_t bit = mask & (~mask + 1);
         mask ^= bit;
-        result |= (value & 1) ? bit : 0;
-        value >>= 1;
+        result |= (value & 1ULL) ? bit : 0ULL;
+        value >>= 1ULL;
     }
     return result;
 }
@@ -74,7 +74,7 @@ namespace detail {
 #else
         unsigned index = static_cast<unsigned>(__builtin_ctzll(bit));
 #endif
-        result |= ((value >> index) & 1) << shift;
+        result |= ((value >> index) & 1ULL) << shift;
         ++shift;
         mask ^= bit;
     }

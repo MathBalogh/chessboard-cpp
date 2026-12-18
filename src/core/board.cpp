@@ -103,8 +103,10 @@ void Position::SetSideToMove(Color color) {
 }
 
 void Position::SetCastlingRights(std::uint32_t rights) {
-    UpdateCastlingHash(castling_, rights & 0xF);
-    castling_ = rights & 0xF;
+    // Bits outside the four defined rights are masked off; 0xFu keeps the
+    // mask unsigned for the bitwise-op checkers.
+    UpdateCastlingHash(castling_, rights & 0xFu);
+    castling_ = rights & 0xFu;
 }
 
 void Position::SetEnPassant(Square sq) { UpdateEpKey(ep_square_, sq); ep_square_ = sq; }
