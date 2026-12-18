@@ -14,9 +14,14 @@ const char* ColorName(Color color) {
     }
 }
 
+namespace {
+// Namespace-scope constant: .clang-tidy's naming rules reserve the kPrefix
+// for constants, and a local cannot carry it.
+constexpr const char* kPieceTypeNames[] = {"", "p", "n", "b", "r", "q", "k"};
+}  // namespace
+
 const char* PieceTypeName(PieceType type) {
-    static const char* kNames[] = {"", "p", "n", "b", "r", "q", "k"};
-    return type <= King ? kNames[type] : "?";
+    return type <= King ? kPieceTypeNames[type] : "?";
 }
 
 std::string SquareName(Square sq) {
