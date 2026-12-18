@@ -18,7 +18,11 @@ using Piece = std::uint8_t;    // Packed square: bit 0-2 type (1..6), bit 3 colo
 // --- Colors --------------------------------------------------------------------
 enum Color : std::uint8_t { White = 0, Black = 1 };
 
-constexpr Color Opposite(Color color) { return static_cast<Color>(color ^ 1); }
+// Unsigned operands throughout: the enum is uint8_t-backed, but the literal
+// 1 is int, so cast explicitly to keep every bitwise operand unsigned.
+constexpr Color Opposite(Color color) {
+    return static_cast<Color>(static_cast<std::uint8_t>(color) ^ 1u);
+}
 
 // Bit mask of every square owned by `color`.
 constexpr std::uint64_t ColorMask(Color color) {
@@ -40,23 +44,30 @@ enum PieceType : std::uint8_t {
 };
 
 constexpr Piece MakePiece(Color color, PieceType type) {
-    return static_cast<Piece>((color == Black ? 8 : 0) | type);
+    return static_cast<Piece>(static_cast<std::uint8_t>(color == Black ? 8 : 0) |
+                              static_cast<std::uint8_t>(type));
 }
 
-constexpr Color PieceColor(Piece piece) { return (piece & 8) ? Black : White; }
+constexpr Color PieceColor(Piece piece) {
+    return (static_cast<std::uint8_t>(piece) & 8u) ? Black : White;
+}
 
-constexpr PieceType PieceKind(Piece piece) { return static_cast<PieceType>(piece & 7); }
+constexpr PieceType PieceKind(Piece piece) {
+    return static_cast<PieceType>(static_cast<std::uint8_t>(piece) & 7u);
+}
 
 constexpr bool ValidPiece(Piece piece) { return piece != 0 && PieceKind(piece) <= King; }
 
 // --- Squares ------------------------------------------------------------------
 constexpr Square MakeSquare(int file, int rank) { return static_cast<Square>(rank * 8 + file); }
 
-constexpr int FileOf(Square sq) { return sq & 7; }
+constexpr int FileOf(Square sq) { return static_cast<int>(sq) & 7; }
 
-constexpr int RankOf(Square sq) { return sq >> 3; }
+constexpr int RankOf(Square sq) { return static_cast<int>(sq) >> 3; }
 
-constexpr std::uint64_t SquareBit(Square sq) { return 1ULL << sq; }
+constexpr std::uint64_t SquareBit(Square sq) {
+    return 1ULL << static_cast<unsigned>(sq);
+}
 
 constexpr bool ValidSquare(int sq) { return sq >= 0 && sq < 64; }
 
@@ -110,7 +121,7 @@ constexpr int MailboxIndex(int rank, int file) { return rank * kMailboxSide + fi
 
 // Reverse mapping. Rank is the high nibble, file the low.
 constexpr int MailboxRank(int sq) { return sq >> 3; }
-constexpr int MailboxFile(int sq) { return sq & 7; }
+constexpr int MailboxFile(int sq) { return static_cast<int>(sq) & 7; }
 
 // Piece array conversion. `mailbox` is indexed [rank][file]; the flat array
 // comes out in this library's order (A1 first). Pieces keep their packed
