@@ -7,6 +7,7 @@
 #include "chessboard/core/board.hpp"
 #include "chessboard/core/move.hpp"
 #include "harness.h"
+#include "positions.h"
 
 namespace {
 
@@ -45,24 +46,23 @@ void ExpectPerft(const char* name, const char* fen, const std::uint64_t* counts,
     }
 }
 
-// Reference counts, index 0 = depth 1.
-constexpr std::uint64_t kStartCounts[] = {20, 400, 8902, 197281, 4865609};
-constexpr std::uint64_t kKiwipeteCounts[] = {48, 2039, 97862};
-constexpr std::uint64_t kPos3Counts[] = {14, 191, 2812, 43238};
+using chessboard::test_positions::kStartCounts;
+using chessboard::test_positions::kStartFen;
+using chessboard::test_positions::kKiwipeteCounts;
+using chessboard::test_positions::kKiwipeteFen;
+using chessboard::test_positions::kPosition3Counts;
+using chessboard::test_positions::kPosition3Fen;
 
 CHESSBOARD_TEST(perft_startpos) {
-    ExpectPerft("startpos",
-                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", kStartCounts, 4);
+    ExpectPerft("startpos", kStartFen, kStartCounts, 4);
 }
 
 CHESSBOARD_TEST(perft_kiwipete) {
-    ExpectPerft("kiwipete",
-                "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-                kKiwipeteCounts, 3);
+    ExpectPerft("kiwipete", kKiwipeteFen, kKiwipeteCounts, 3);
 }
 
 CHESSBOARD_TEST(perft_position3) {
-    ExpectPerft("position3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", kPos3Counts, 4);
+    ExpectPerft("position3", kPosition3Fen, kPosition3Counts, 4);
 }
 
 }  // namespace

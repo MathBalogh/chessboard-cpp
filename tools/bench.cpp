@@ -15,6 +15,8 @@
 #include "chessboard/core/board.hpp"
 #include "chessboard/core/move.hpp"
 
+#include "../tests/positions.h"
+
 namespace {
 
 using chessboard::Move;
@@ -70,9 +72,12 @@ int main(int argc, char** argv) {
     // Optional --csv flag: emit one machine-readable row per case so runs can
     // be appended to a file and diffed across commits for regressions.
     const bool csv = argc > 1 && std::string_view(argv[1]) == "--csv";
+    // FENs and counts come from tests/positions.h so the benchmark and the
+    // regression suite measure and verify the same positions.
+    using namespace chessboard::test_positions;
     constexpr Case kCases[] = {
-        {"startpos", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 5, 4865609},
-        {"kiwipete", "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 4, 4085603},
+        {"startpos", kStartFen, 5, 4865609},
+        {"kiwipete", kKiwipeteFen, 4, 4085603},
     };
     if (csv) {
         std::printf("case,depth,nodes,seconds,knodes_per_sec\n");

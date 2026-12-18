@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- `tests/positions.h`: the standard perft positions (FEN + reference leaf
+  counts) now live in one header shared by the regression suite and the bench
+  tool, so both measure and verify the same positions from a single audited
+  literal.
 - Castling-rights bit constants are now part of the public API:
   `Position::kCastleK/kCastleQ/kCastlek/kCastleq` and `Position::AnyRights`,
   so callers can test or clear individual rights without hardcoding magic
