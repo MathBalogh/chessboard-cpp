@@ -54,7 +54,7 @@ extern const ZobristKeys kZobrist;
 std::uint64_t KeyPiece(Piece piece, Square sq);
 
 // Mirrored square for black piece-square lookup (rank flip, same file).
-constexpr int Mirror(int sq) { return sq ^ 0x38; }
+constexpr int Mirror(int sq) { return static_cast<unsigned>(sq) ^ 0x38u; }
 
 const int* PstTable(PieceType type, bool endgame);
 

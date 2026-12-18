@@ -61,9 +61,11 @@ constexpr bool ValidPiece(Piece piece) { return piece != 0 && PieceKind(piece) <
 // --- Squares ------------------------------------------------------------------
 constexpr Square MakeSquare(int file, int rank) { return static_cast<Square>(rank * 8 + file); }
 
-constexpr int FileOf(Square sq) { return static_cast<int>(sq) & 7; }
+// Cast to unsigned before the bitwise op: Square is uint8_t-backed but
+// integer promotion makes it int, and the checker wants unsigned operands.
+constexpr int FileOf(Square sq) { return static_cast<unsigned>(sq) & 7u; }
 
-constexpr int RankOf(Square sq) { return static_cast<int>(sq) >> 3; }
+constexpr int RankOf(Square sq) { return static_cast<unsigned>(sq) >> 3u; }
 
 constexpr std::uint64_t SquareBit(Square sq) {
     return 1ULL << static_cast<unsigned>(sq);
@@ -120,8 +122,8 @@ constexpr int kMailboxSide = 8;
 constexpr int MailboxIndex(int rank, int file) { return rank * kMailboxSide + file; }
 
 // Reverse mapping. Rank is the high nibble, file the low.
-constexpr int MailboxRank(int sq) { return sq >> 3; }
-constexpr int MailboxFile(int sq) { return static_cast<int>(sq) & 7; }
+constexpr int MailboxRank(int sq) { return static_cast<unsigned>(sq) >> 3u; }
+constexpr int MailboxFile(int sq) { return static_cast<unsigned>(sq) & 7u; }
 
 // Piece array conversion. `mailbox` is indexed [rank][file]; the flat array
 // comes out in this library's order (A1 first). Pieces keep their packed

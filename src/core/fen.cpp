@@ -108,7 +108,7 @@ bool Position::FromFen(std::string_view fen, Position& out) {
             }
             if (seen[bit]) return false;
             seen[bit] = true;
-            rights |= (1u << bit);
+            rights |= (1u << static_cast<unsigned>(bit));
         }
         // A listed right requires king and rook at their home squares.
         const Square wk = out.king_sq_[White];
