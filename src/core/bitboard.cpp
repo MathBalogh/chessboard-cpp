@@ -27,7 +27,7 @@ struct LeaperTables {
     constexpr LeaperTables() : knight{}, king{}, pawn_w{}, pawn_b{}, rev_pawn{} {
         for (unsigned sq = 0; sq < 64; ++sq) {
             const unsigned file = sq & 7u;
-            const unsigned rank = sq >> 3;
+            const unsigned rank = sq >> 3u;
             // Knight: 8 offsets, filtered to stay on board.
             // The eight L-shaped knight hops: one file plus two ranks, or
             // two files plus one rank. The deltas must interleave 1s and 2s

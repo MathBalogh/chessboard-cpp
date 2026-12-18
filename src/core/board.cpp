@@ -321,7 +321,7 @@ bool Position::MakeMove(Move move, Frame& frame, bool verify) {
     // --- Clocks and side -----------------------------------------------------------
     halfmove_clock_ = (kind == Pawn || is_capture) ? 0u : halfmove_clock_ + 1u;
     if (us == Black) ++fullmove_number_;
-    side_ ^= 1;
+    side_ ^= 1u;
 
     // --- Zobrist key -----------------------------------------------------------------
     key_ ^= KeyPiece(mover, from);
@@ -380,7 +380,7 @@ void Position::UnmakeMove(const Frame& frame) {
     mg_score_ = frame.mg_score;
     eg_score_ = frame.eg_score;
     key_ = frame.key;
-    side_ ^= 1;
+    side_ ^= 1u;
     if (PieceKind(mover_piece) == King) king_sq_[mover] = from;
 }
 
@@ -587,27 +587,27 @@ int Position::MoveOrderScore(const Position& pos, Move move) {
 // additionally get castling (which needs rights, an unattacked king, clear
 // path squares). Keeping the two in sync is the price of the speedup;
 // tests/check_filter.cpp is the differential oracle that enforces it.
-bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover) {
+bool PseudoLegalSingle(const Position& pos, Square origin, Square dest, Piece mover) {
     const Color us = PieceColor(mover);
     const Color them = Opposite(us);
     const std::uint64_t occupancy = pos.Occupancy();
     const std::uint64_t ours = pos.ByColor(us);
     const PieceType type = PieceKind(mover);
-    const bool target_occupied = (occupancy & SquareBit(to)) != 0;
+    const bool target_occupied = (occupancy & SquareBit(dest)) != 0;
 
     switch (type) {
         case Pawn: {
             const int front = us == White ? 1 : -1;
-            const int df = FileOf(to) - FileOf(from);
-            const int dr = RankOf(to) - RankOf(from);
+            const int df = FileOf(dest) - FileOf(origin);
+            const int dr = RankOf(dest) - RankOf(origin);
             const int adr = dr > 0 ? dr : -dr;
             // Single/double push: straight ahead, never over an occupied
             // square, and the double only from the start rank with both
             // squares empty. Promotions are plain pushes to the last rank.
             if (df == 0 && dr == front && !target_occupied) return true;
-            if (df == 0 && dr == 2 * front && RankOf(from) == (us == White ? 1 : 6) &&
+            if (df == 0 && dr == 2 * front && RankOf(origin) == (us == White ? 1 : 6) &&
                 !target_occupied) {
-                const Square mid = static_cast<Square>(from + front * 8);
+                const Square mid = static_cast<Square>(origin + front * 8);
                 return (occupancy & SquareBit(mid)) == 0;
             }
             // Forward captures and en passant: one diagonal step FORWARD onto
@@ -616,9 +616,9 @@ bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover)
             // capturable). The forward direction is mandatory -- a pawn never
             // captures backwards.
             if (dr == front && adr == 1 && (df == 1 || df == -1)) {
-                if (target_occupied && pos.ByColor(them) & SquareBit(to)) return true;
-                if (to == pos.EnPassant() && !target_occupied) {
-                    const Square behind = static_cast<Square>(us == White ? to - 8 : to + 8);
+                if (target_occupied && pos.ByColor(them) & SquareBit(dest)) return true;
+                if (dest == pos.EnPassant() && !target_occupied) {
+                    const Square behind = static_cast<Square>(us == White ? dest - 8 : dest + 8);
                     return pos.At(behind) == MakePiece(them, Pawn);
                 }
             }
@@ -627,20 +627,20 @@ bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover)
         // (Pawn case ends above; promotion legality is enforced by the caller
         // because it depends on the requested promotion type.)
         case Knight:
-            return (bitboards::KnightAttacks(from) & SquareBit(to)) != 0 &&
-                   !(ours & SquareBit(to));
+            return (bitboards::KnightAttacks(origin) & SquareBit(dest)) != 0 &&
+                   !(ours & SquareBit(dest));
         case Bishop:
-            return (bitboards::BishopAttacks(from, occupancy) & SquareBit(to)) != 0 &&
-                   !(ours & SquareBit(to));
+            return (bitboards::BishopAttacks(origin, occupancy) & SquareBit(dest)) != 0 &&
+                   !(ours & SquareBit(dest));
         case Rook:
-            return (bitboards::RookAttacks(from, occupancy) & SquareBit(to)) != 0 &&
-                   !(ours & SquareBit(to));
+            return (bitboards::RookAttacks(origin, occupancy) & SquareBit(dest)) != 0 &&
+                   !(ours & SquareBit(dest));
         case Queen:
-            return (bitboards::QueenAttacks(from, occupancy) & SquareBit(to)) != 0 &&
-                   !(ours & SquareBit(to));
+            return (bitboards::QueenAttacks(origin, occupancy) & SquareBit(dest)) != 0 &&
+                   !(ours & SquareBit(dest));
         case King: {
-            if ((bitboards::KingAttacks(from) & SquareBit(to)) != 0 &&
-                !(ours & SquareBit(to))) {
+            if ((bitboards::KingAttacks(origin) & SquareBit(dest)) != 0 &&
+                !(ours & SquareBit(dest))) {
                 return true;
             }
             // Castling: rights present, king and rook home, path clear, and
@@ -648,9 +648,9 @@ bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover)
             // attacked. Mirrors the castling block of GeneratePseudoLegal.
             const std::uint32_t rights = pos.CastlingRights();
             const Square king_sq = pos.KingSquare(us);
-            if (king_sq != from || rights == 0 || pos.IsAttacked(from, them)) return false;
+            if (king_sq != origin || rights == 0 || pos.IsAttacked(origin, them)) return false;
             const int back_rank = us == White ? 0 : 7;
-            if (RankOf(from) != back_rank) return false;
+            if (RankOf(origin) != back_rank) return false;
             const std::uint32_t side_bits =
                 us == White ? (kCastleK | kCastleQ) : (kCastlek | kCastleq);
             if ((rights & side_bits) == 0) return false;
@@ -658,7 +658,7 @@ bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover)
             // The destination must be the exact castling landing square:
             // g1/g8 for king side, c1/c8 for queen side. Matching on file
             // alone would let any king move toward that file validate.
-            if (to == MakeSquare(6, back_rank)) {  // King side: f/g empty, safe, rook home.
+            if (dest == MakeSquare(6, back_rank)) {  // King side: f/g empty, safe, rook home.
                 if ((rights & (us == White ? kCastleK : kCastlek)) == 0) return false;
                 const Square rook_sq = MakeSquare(7, back_rank);
                 const Square f = MakeSquare(5, back_rank);
@@ -667,7 +667,7 @@ bool PseudoLegalSingle(const Position& pos, Square from, Square to, Piece mover)
                        (blockers & (SquareBit(f) | SquareBit(g))) == 0 &&
                        !pos.IsAttacked(f, them) && !pos.IsAttacked(g, them);
             }
-            if (to == MakeSquare(2, back_rank)) {  // Queen side: b/c/d empty, c/d safe, rook home.
+            if (dest == MakeSquare(2, back_rank)) {  // Queen side: b/c/d empty, c/d safe, rook home.
                 if ((rights & (us == White ? kCastleQ : kCastleq)) == 0) return false;
                 const Square rook_sq = MakeSquare(0, back_rank);
                 const Square b = MakeSquare(1, back_rank);
