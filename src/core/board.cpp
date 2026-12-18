@@ -61,7 +61,7 @@ std::uint64_t Position::ComputeKey() const {
         if (squares_[sq] != 0) key ^= KeyPiece(squares_[sq], static_cast<Square>(sq));
     }
     if (side_ != 0) key ^= kZobrist.side;
-    key ^= kZobrist.castling[castling_ & 0xF];
+    key ^= kZobrist.castling[castling_ & 0xFu];
     if (ep_square_ != NoSquare) key ^= kZobrist.ep_file[FileOf(ep_square_)];
     return key;
 }
@@ -83,8 +83,8 @@ int Position::CountKey(std::uint64_t key, const RepetitionRing& ring) {
 
 void Position::UpdateCastlingHash(std::uint32_t old_rights, std::uint32_t new_rights) {
     if (old_rights == new_rights) return;
-    key_ ^= kZobrist.castling[old_rights & 0xF];
-    key_ ^= kZobrist.castling[new_rights & 0xF];
+    key_ ^= kZobrist.castling[old_rights & 0xFu];
+    key_ ^= kZobrist.castling[new_rights & 0xFu];
 }
 
 void Position::UpdateEpKey(Square old_ep, Square new_ep) {
@@ -856,9 +856,11 @@ bool Position::IsInsufficientMaterial() const {
         std::uint64_t white_bishops = type_bb_[Bishop] & color_bb_[White];
         std::uint64_t black_bishops = type_bb_[Bishop] & color_bb_[Black];
         if (bitboards::PopCount(white_bishops) == 1 && bitboards::PopCount(black_bishops) == 1) {
-            const int w = bitboards::LsbSquare(white_bishops);
-            const int b = bitboards::LsbSquare(black_bishops);
-            return ((w >> 3) + (w & 7)) % 2 == ((b >> 3) + (b & 7)) % 2;
+            // Same-colour bishops draw when their square colours match; the
+            // unsigned arithmetic keeps the bitwise operands checker-clean.
+            const unsigned w = static_cast<unsigned>(bitboards::LsbSquare(white_bishops));
+            const unsigned b = static_cast<unsigned>(bitboards::LsbSquare(black_bishops));
+            return ((w >> 3u) + (w & 7u)) % 2u == ((b >> 3u) + (b & 7u)) % 2u;
         }
     }
     return false;
@@ -1007,7 +1009,8 @@ int Position::See(Move move) const {
     }
     after.Clear(from);
     after.Put(to, PieceKind(mover) == Pawn && MovePromotion(move) != NoPieceType
-                    ? static_cast<Piece>(MovePromotion(move) | (mover & 8))
+                    ? static_cast<Piece>(static_cast<unsigned>(MovePromotion(move)) |
+                                         (static_cast<unsigned>(mover) & 8u))
                     : At(from));
 
     // The mover banks the captured piece and lets SeeChain decide whether

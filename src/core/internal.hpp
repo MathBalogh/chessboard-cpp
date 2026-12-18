@@ -36,9 +36,11 @@ struct ZobristKeys {
         auto next = [&state]() {
             state += 0x9E3779B97F4A7C15ULL;
             std::uint64_t z = state;
-            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-            z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-            return z ^ (z >> 31);
+            // splitmix64 finalizer; unsigned shift counts keep the operands
+            // unsigned for the bitwise-op checkers.
+            z = (z ^ (z >> 30u)) * 0xBF58476D1CE4E5B9ULL;
+            z = (z ^ (z >> 27u)) * 0x94D049BB133111EBULL;
+            return z ^ (z >> 31u);
         };
         for (int p = 1; p < 16; ++p) {
             for (int sq = 0; sq < 64; ++sq) piece[p][sq] = next();
@@ -54,7 +56,11 @@ extern const ZobristKeys kZobrist;
 std::uint64_t KeyPiece(Piece piece, Square sq);
 
 // Mirrored square for black piece-square lookup (rank flip, same file).
-constexpr int Mirror(int sq) { return static_cast<unsigned>(sq) ^ 0x38u; }
+// The unsigned xor result always fits in an int (squares are 0..63), so the
+// narrowing here is well-defined by range even though the types differ.
+constexpr int Mirror(int sq) {
+    return static_cast<int>(static_cast<unsigned>(sq) ^ 0x38u);
+}
 
 const int* PstTable(PieceType type, bool endgame);
 
