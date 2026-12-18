@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- Move generation: the castling emitter wrote `out[count++]` without the
+  capacity guard every other emitter has, so generating into a caller span
+  smaller than the full legal-move count could overflow it on castling-rich
+  positions (found by clang-analyzer; regression test added that sweeps every
+  span size against kiwipete and checks truncated output is a clean prefix).
+
 ### Added
 - `tests/positions.h`: the standard perft positions (FEN + reference leaf
   counts) now live in one header shared by the regression suite and the bench

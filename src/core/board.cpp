@@ -512,7 +512,9 @@ int GeneratePseudoLegal(const Position& pos, Move* out, int capacity, bool captu
                         if (pos.At(rook_sq) == MakePiece(us, Rook) &&
                             (blockers & (SquareBit(f) | SquareBit(g))) == 0 &&
                             !pos.IsAttacked(f, them) && !pos.IsAttacked(g, them)) {
-                            out[count++] = MakeMove(king_sq, g);
+                            // Capacity guard like every other emitter: a caller
+                            // span may be smaller than the full move count.
+                            if (count < capacity) out[count++] = MakeMove(king_sq, g);
                         }
                     }
                     // Queen side: b/c/d empty, c/d safe (b1 may be occupied).
@@ -524,7 +526,7 @@ int GeneratePseudoLegal(const Position& pos, Move* out, int capacity, bool captu
                         if (pos.At(rook_sq) == MakePiece(us, Rook) &&
                             (blockers & (SquareBit(b) | SquareBit(c) | SquareBit(d))) == 0 &&
                             !pos.IsAttacked(c, them) && !pos.IsAttacked(d, them)) {
-                            out[count++] = MakeMove(king_sq, c);
+                            if (count < capacity) out[count++] = MakeMove(king_sq, c);
                         }
                     }
                 }

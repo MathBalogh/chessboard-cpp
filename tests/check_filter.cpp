@@ -265,4 +265,49 @@ CHESSBOARD_TEST(islegal_castling_requires_exact_landing_square) {
     }
 }
 
+CHESSBOARD_TEST(castling_generation_respects_span_capacity) {
+    // Regression: the castling emitter once wrote out[count++] without the
+    // capacity guard every other emitter has, so a caller span smaller than
+    // the full legal-move count overflowed on castling-rich positions. Truncation
+    // must stay in range and consistent with a full-size generation.
+    Position pos;
+    if (!Position::FromFen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", pos)) {
+        throw tests::TestFailure("FEN rejected");
+    }
+    Move full[256];
+    const int n_full = pos.GenerateLegalMoves(std::span{full});
+    for (int cap = 0; cap <= n_full; ++cap) {
+        const int n = pos.GenerateLegalMoves(std::span{full}.first(cap));
+        if (n < 0 || n > cap) {
+            throw tests::TestFailure("span capacity violated by castling generator");
+        }
+    }
+    // Truncation must be a clean prefix of the full generation.
+    {
+        const int n = pos.GenerateLegalMoves(std::span{full}.first(5));
+        Move reference[256];
+        const int n_ref = pos.GenerateLegalMoves(std::span{reference});
+        if (n != 5 || n_ref < 5) {
+            throw tests::TestFailure("setup: expected at least 5 legal moves");
+        }
+        for (int i = 0; i < n; ++i) {
+            if (reference[i] != full[i]) {
+                throw tests::TestFailure("truncated generation disagrees with full generation");
+            }
+        }
+    }
+    // Sanity: kiwipete must actually contain castling moves for this to bite.
+    bool saw_castle = false;
+    for (int i = 0; i < n_full; ++i) {
+        if (chessboard::MoveFrom(full[i]) == MakeSquare(4, 0) &&
+            (chessboard::MoveTo(full[i]) == MakeSquare(6, 0) ||
+             chessboard::MoveTo(full[i]) == MakeSquare(2, 0))) {
+            saw_castle = true;
+        }
+    }
+    if (!saw_castle) {
+        throw tests::TestFailure("expected castling moves in the test position");
+    }
+}
+
 }  // namespace
