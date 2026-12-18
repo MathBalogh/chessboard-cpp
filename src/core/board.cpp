@@ -551,13 +551,8 @@ void AttackerTypeBoards(const Position& pos, Color attacker, std::uint64_t* type
 
 // --- Move ordering ------------------------------------------------------------------
 
-namespace {
-
-// MVV-LVA centipawn values, shared with SEE so ordering and exchange
-// evaluation never disagree about what a piece is worth.
-constexpr int kOrderValue[7] = {0, 100, 320, 330, 500, 900, 0};
-
-}  // namespace
+// MVV-LVA weights come straight from pst::kMaterial, the same table SEE uses,
+// so ordering and exchange evaluation can never disagree about piece worth.
 
 int Position::MoveOrderScore(const Position& pos, Move move) {
     const Square to = MoveTo(move);
@@ -568,11 +563,11 @@ int Position::MoveOrderScore(const Position& pos, Move move) {
     // minus a bonus for the attacker's value so cheap captures with expensive
     // pieces win over expensive victims defended by cheap ones.
     if (ValidPiece(victim) && PieceColor(victim) != PieceColor(attacker)) {
-        score = 10 * kOrderValue[PieceKind(victim)] - kOrderValue[PieceKind(attacker)];
+        score = 10 * pst::kMaterial[PieceKind(victim)] - pst::kMaterial[PieceKind(attacker)];
     }
     // Promotions matter even when quiet: a queen for free beats everything.
     if (MovePromotion(move) != NoPieceType) {
-        score += 10 * kOrderValue[MovePromotion(move)];
+        score += 10 * pst::kMaterial[MovePromotion(move)];
     }
     // Checks are worth probing early too, but detecting one costs a full
     // make/unmake -- more than early probing would save at this layer -- so
