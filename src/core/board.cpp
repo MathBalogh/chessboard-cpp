@@ -43,9 +43,11 @@ const char* MoveResultName(MoveResult result) {
 
 Position Position::StartPosition() {
     Position pos;
-    static const char* kStartFen =
+    // Lowercase local name: .clang-tidy's identifier-naming rules expect
+    // camelBack for locals (the kPrefix is reserved for constants).
+    static const char* start_fen =
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    FromFen(kStartFen, pos);
+    FromFen(start_fen, pos);
     return pos;
 }
 

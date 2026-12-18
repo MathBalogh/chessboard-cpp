@@ -83,10 +83,12 @@ std::string Position::ToSan(Move move) const {
         const PieceType promo = MovePromotion(move);
         if (promo != NoPieceType) {
             san.push_back('=');
-            san.push_back(PieceTypeName(promo)[0] - 'a' + 'A');
+            // PieceTypeName returns the lowercase letter; uppercase it with an
+            // explicit char cast so no int->char narrowing is involved.
+            san.push_back(static_cast<char>(PieceTypeName(promo)[0] - 'a' + 'A'));
         }
     } else {
-        san.push_back(PieceTypeName(kind)[0] - 'a' + 'A');
+        san.push_back(static_cast<char>(PieceTypeName(kind)[0] - 'a' + 'A'));
         san += Disambiguate(*this, move);
         if (capture) san.push_back('x');
         san += SquareName(to);
