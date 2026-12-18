@@ -879,10 +879,8 @@ namespace {
 
 // --- Static exchange evaluation ---------------------------------------------------
 
-// Centipawn values used by SEE, indexed by PieceType. The king is excluded
-// from attacker lists entirely (see GatherSeeAttackers), so its entry is
-// unused here but kept for completeness.
-constexpr int kSeeValue[7] = {0, 100, 320, 330, 500, 900, 0};
+// SEE piece values are pst::kMaterial (identical centipawn values); reusing
+// that table keeps a single source of truth for piece worth.
 
 // Every piece of `side` that geometrically attacks `target`, weakest first.
 // Sliders are evaluated with x-ray occupancy: pieces captured earlier in the
@@ -926,9 +924,9 @@ int GatherSeeAttackers(const Position& pos, Square target, std::uint64_t occ,
     // Insertion sort by piece value, weakest first. n <= ~15 in practice.
     for (int i = 1; i < n; ++i) {
         const Square key_sq = out[i];
-        const int key_val = kSeeValue[PieceKind(pos.At(key_sq))];
+        const int key_val = pst::kMaterial[PieceKind(pos.At(key_sq))];
         int j = i - 1;
-        while (j >= 0 && kSeeValue[PieceKind(pos.At(out[j]))] > key_val) {
+        while (j >= 0 && pst::kMaterial[PieceKind(pos.At(out[j]))] > key_val) {
             out[j + 1] = out[j];
             --j;
         }
@@ -946,14 +944,17 @@ int GatherSeeAttackers(const Position& pos, Square target, std::uint64_t occ,
 // ladders). Consequence for callers: the result is the *realized* value of
 // choosing the capture, clamped at zero -- a sequence that loses material
 // reads as 0 (it would simply be declined), never as a negative number.
+// `sitting_value`/`depth_left` are named apart from each other on purpose:
+// both are plain ints and adjacent, so identical names would let a swap slip
+// through review and the checker alike.
 int SeeChain(const Position& pos, Square target, std::uint64_t occ, Color side,
-             int sitting, int depth) {
-    if (depth >= 16) return 0;  // Runaway guard; unreachable in real positions.
+             int sitting_value, int depth_left) {
+    if (depth_left >= 16) return 0;  // Runaway guard; unreachable in real positions.
     Square attackers[16];
     const int n = GatherSeeAttackers(pos, target, occ, side, attackers);
     if (n == 0) return 0;
     const Square attacker = attackers[0];  // Weakest first.
-    const int attacker_value = kSeeValue[PieceKind(pos.At(attacker))];
+    const int attacker_value = pst::kMaterial[PieceKind(pos.At(attacker))];
     // The attacker replaces whatever sat on `target`: the captured piece is
     // removed from the board and the attacker takes its place. Without this
     // step the next ply would re-collect the same prize and the chain would
@@ -965,8 +966,8 @@ int SeeChain(const Position& pos, Square target, std::uint64_t occ, Color side,
     next.Clear(attacker);
     next.Put(target, pos.At(attacker));  // Attacker keeps its own color bit.
     const int response = SeeChain(next, target, next.Occupancy(), Opposite(side),
-                                  attacker_value, depth + 1);
-    const int gain = sitting - response;
+                                  attacker_value, depth_left + 1);
+    const int gain = sitting_value - response;
     return gain > 0 ? gain : 0;
 }
 
@@ -983,10 +984,10 @@ int Position::See(Move move) const {
     int sitting = 0;
     std::uint64_t occ = occupancy_;
     if (At(to) != 0) {
-        sitting = kSeeValue[PieceKind(At(to))];
+        sitting = pst::kMaterial[PieceKind(At(to))];
         occ &= ~SquareBit(to);
     } else if (PieceKind(mover) == Pawn && to == ep_square_) {
-        sitting = kSeeValue[Pawn];
+        sitting = pst::kMaterial[Pawn];
         const Square behind = static_cast<Square>(us == White ? to - 8 : to + 8);
         occ &= ~SquareBit(behind);
     }
@@ -998,7 +999,7 @@ int Position::See(Move move) const {
         const PieceType promo = MovePromotion(move);
         if (promo != NoPieceType) placed_kind = promo;
     }
-    const int placed_value = kSeeValue[placed_kind];
+    const int placed_value = pst::kMaterial[placed_kind];
     occ |= SquareBit(to);
 
     // Materialize the post-capture board: the captured piece (or the hidden
