@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Castling-rights bit constants are now part of the public API:
+  `Position::kCastleK/kCastleQ/kCastlek/kCastleq` and `Position::AnyRights`,
+  so callers can test or clear individual rights without hardcoding magic
+  numbers like `rights & 1`. Internal aliases in `internal.hpp` are asserted
+  equal to the public layout at compile time.
 - FEN parser hardening: trailing junk after the fullmove number is rejected
   (only trailing spaces tolerated), and an empty castling field ("w  -") no
   longer parses as "no rights". Pawns on the first/last rank remain allowed

@@ -63,7 +63,18 @@ public:
     constexpr std::uint32_t HalfmoveClock() const { return halfmove_clock_; }
     constexpr std::uint32_t FullmoveNumber() const { return fullmove_number_; }
 
-    // Castling rights as a 4-bit mask: bit0 K, bit1 Q, bit2 k, bit3 q.
+    // Castling rights as a 4-bit mask: bit0 K, bit1 Q, bit2 k, bit3 q. The
+    // individual bits are the kCastle* constants below, so callers can test or
+    // clear a single right without hardcoding magic numbers:
+    //   if (pos.CastlingRights() & Position::kCastleK) ...
+    static constexpr std::uint32_t kCastleK = 1u << 0;  // White kingside.
+    static constexpr std::uint32_t kCastleQ = 1u << 1;  // White queenside.
+    static constexpr std::uint32_t kCastlek = 1u << 2;  // Black kingside.
+    static constexpr std::uint32_t kCastleq = 1u << 3;  // Black queenside.
+    // Union of every defined right (bits outside this mask are rejected by
+    // SetCastlingRights and the FEN parser).
+    static constexpr std::uint32_t AnyRights = kCastleK | kCastleQ | kCastlek | kCastleq;
+
     constexpr std::uint32_t CastlingRights() const { return castling_; }
     void SetCastlingRights(std::uint32_t rights);
 

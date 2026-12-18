@@ -52,6 +52,17 @@ void ApiSurface(Position& pos) {
     (void)fn;
     std::uint32_t cr = pos.CastlingRights();
     (void)cr;
+    // Public castling constants must match the documented bit layout.
+    static_assert(Position::kCastleK == 1u && Position::kCastleQ == 2u &&
+                      Position::kCastlek == 4u && Position::kCastleq == 8u,
+                  "Castling bit layout changed; audit FEN code");
+    if (Position::AnyRights != 0xFu) {
+        throw tests::TestFailure("AnyRights should be all four rights");
+    }
+    pos.SetCastlingRights(Position::kCastleK | Position::kCastleq);
+    if ((pos.CastlingRights() & ~Position::AnyRights) != 0) {
+        throw tests::TestFailure("SetCastlingRights lost defined bits");
+    }
     pos.SetCastlingRights(0xF);
     Square ep = pos.EnPassant();
     (void)ep;

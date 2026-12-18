@@ -9,11 +9,15 @@
 
 namespace chessboard {
 
-// Castling-rights bits inside Position::castling_.
-constexpr std::uint32_t kCastleK = 1u;
-constexpr std::uint32_t kCastleQ = 2u;
-constexpr std::uint32_t kCastlek = 4u;
-constexpr std::uint32_t kCastleq = 8u;
+// Castling-rights bits inside Position::castling_. Aliases of the public
+// chessboard::Position::kCastle* constants (bit layout lives in board.hpp);
+// static_asserts below keep them in sync if either ever drifts.
+constexpr std::uint32_t kCastleK = Position::kCastleK;
+constexpr std::uint32_t kCastleQ = Position::kCastleQ;
+constexpr std::uint32_t kCastlek = Position::kCastlek;
+constexpr std::uint32_t kCastleq = Position::kCastleq;
+static_assert(kCastleK == 1u && kCastleQ == 2u && kCastlek == 4u && kCastleq == 8u,
+              "Public castling bit layout changed; audit FEN and Zobrist code");
 
 // Zobrist key material: piece/square, side, castling mask and ep-file keys.
 // The constexpr constructor below generates them deterministically; the single
