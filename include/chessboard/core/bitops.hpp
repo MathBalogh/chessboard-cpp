@@ -33,7 +33,7 @@ inline bool Bmi2Supported() {
     __cpuid(cpu_info, 0);
     if (cpu_info[0] < 7) return false;  // No leaf 7: no BMI2, ever.
     __cpuidex(cpu_info, 7, 0);
-    return (cpu_info[1] & (1 << 8)) != 0;
+    return (cpu_info[1] & (1u << 8)) != 0;
 }
 }  // namespace chessboard::bitops
 namespace {
@@ -47,20 +47,25 @@ namespace chessboard::bitops {
 
 namespace detail {
 
-[[nodiscard]] inline std::uint64_t PortablePdep(std::uint64_t x, std::uint64_t mask) {
+// Parameter name differs from PortablePext's on purpose: both take
+// (value, mask), but PDEP scatters `value` into `mask` while PEXT gathers it
+// out -- distinct names keep the two call shapes unconfusable at a glance.
+[[nodiscard]] inline std::uint64_t PortablePdep(std::uint64_t value, std::uint64_t scatter_mask) {
     std::uint64_t result = 0;
+    std::uint64_t mask = scatter_mask;
     while (mask != 0) {
         const std::uint64_t bit = mask & (~mask + 1);
         mask ^= bit;
-        result |= (x & 1) ? bit : 0;
-        x >>= 1;
+        result |= (value & 1) ? bit : 0;
+        value >>= 1;
     }
     return result;
 }
 
-[[nodiscard]] inline std::uint64_t PortablePext(std::uint64_t x, std::uint64_t mask) {
+[[nodiscard]] inline std::uint64_t PortablePext(std::uint64_t value, std::uint64_t gather_mask) {
     std::uint64_t result = 0;
     unsigned shift = 0;
+    std::uint64_t mask = gather_mask;
     while (mask != 0) {
         const std::uint64_t bit = mask & (~mask + 1);
 #if defined(_MSC_VER)
@@ -69,7 +74,7 @@ namespace detail {
 #else
         unsigned index = static_cast<unsigned>(__builtin_ctzll(bit));
 #endif
-        result |= ((x >> index) & 1) << shift;
+        result |= ((value >> index) & 1) << shift;
         ++shift;
         mask ^= bit;
     }
