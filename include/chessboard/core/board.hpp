@@ -67,10 +67,10 @@ public:
     // individual bits are the kCastle* constants below, so callers can test or
     // clear a single right without hardcoding magic numbers:
     //   if (pos.CastlingRights() & Position::kCastleK) ...
-    static constexpr std::uint32_t kCastleK = 1u << 0;  // White kingside.
-    static constexpr std::uint32_t kCastleQ = 1u << 1;  // White queenside.
-    static constexpr std::uint32_t kCastlek = 1u << 2;  // Black kingside.
-    static constexpr std::uint32_t kCastleq = 1u << 3;  // Black queenside.
+    static constexpr std::uint32_t kCastleK = 1u << 0u;  // White kingside.
+    static constexpr std::uint32_t kCastleQ = 1u << 1u;  // White queenside.
+    static constexpr std::uint32_t kCastlek = 1u << 2u;  // Black kingside.
+    static constexpr std::uint32_t kCastleq = 1u << 3u;  // Black queenside.
     // Union of every defined right (bits outside this mask are rejected by
     // SetCastlingRights and the FEN parser).
     static constexpr std::uint32_t AnyRights = kCastleK | kCastleQ | kCastlek | kCastleq;

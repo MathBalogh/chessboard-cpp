@@ -19,17 +19,25 @@ constexpr int kFromShift = 0;
 constexpr int kToShift = 6;
 constexpr int kPromoShift = 12;
 
+// All shifts/masks use unsigned operands: Move is uint16_t-backed but the
+// shift-count literals are int, and the bitwise ops must stay unsigned.
 constexpr Move MakeMove(Square from, Square to, PieceType promo = NoPieceType) {
-    return static_cast<Move>((static_cast<unsigned>(from) << kFromShift) |
-                             (static_cast<unsigned>(to) << kToShift) |
-                             (static_cast<unsigned>(promo) << kPromoShift));
+    return static_cast<Move>((static_cast<unsigned>(from) << static_cast<unsigned>(kFromShift)) |
+                             (static_cast<unsigned>(to) << static_cast<unsigned>(kToShift)) |
+                             (static_cast<unsigned>(promo) << static_cast<unsigned>(kPromoShift)));
 }
 
-constexpr Square MoveFrom(Move move) { return static_cast<Square>((move >> kFromShift) & 0x3F); }
+constexpr Square MoveFrom(Move move) {
+    return static_cast<Square>((static_cast<unsigned>(move) >> static_cast<unsigned>(kFromShift)) & 0x3Fu);
+}
 
-constexpr Square MoveTo(Move move) { return static_cast<Square>((move >> kToShift) & 0x3F); }
+constexpr Square MoveTo(Move move) {
+    return static_cast<Square>((static_cast<unsigned>(move) >> static_cast<unsigned>(kToShift)) & 0x3Fu);
+}
 
-constexpr PieceType MovePromotion(Move move) { return static_cast<PieceType>((move >> kPromoShift) & 0x7); }
+constexpr PieceType MovePromotion(Move move) {
+    return static_cast<PieceType>((static_cast<unsigned>(move) >> static_cast<unsigned>(kPromoShift)) & 7u);
+}
 
 // True when two packed moves describe exactly the same board action.
 constexpr bool SameMove(Move a, Move b) { return a == b; }
